@@ -16,3 +16,4 @@
 `include "usbdev_pkt_received_vseq.sv"
 `include "usbdev_aon_wake_reset_vseq.sv"
 `include "usbdev_aon_wake_disconnect_vseq.sv"
+`include "usbdev_phy_config_eop_single_bit_handling_vseq.sv"
