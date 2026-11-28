@@ -124,9 +124,10 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
     send_byte(8'h80);
   endtask
 
-  // EOP: SE0 for 2 bit times + J for 1 bit time (outside NRZI)
+  // EOP: SE0 for 1 bit time (if single_bit_se0)
+  // or 2 bit times + J for 1 bit time (outside NRZI)
   virtual protected task send_eop();
-    drive_line(LINE_SE0, 2);
+    drive_line(LINE_SE0, cfg.single_bit_se0 ? 1 : 2);
     cur_line = LINE_J;
     drive_line(LINE_J, 1);
   endtask
