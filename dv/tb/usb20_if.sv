@@ -13,6 +13,7 @@ interface usb20_if (
   // DUT outputs (driven by the USB device)
   logic cio_usb_dp_o;
   logic cio_usb_dn_o;
+  logic usb_ref_val_o;
 
   // Output enable signals (driven by the USB device)
   logic cio_usb_dp_en_o;

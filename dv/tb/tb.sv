@@ -111,7 +111,7 @@ module tb;
     .usb_aon_bus_not_idle_i       (usb_aon_bus_not_idle),
     .usb_aon_wake_detect_active_i (usb_aon_wake_detect_active),
 
-    .usb_ref_val_o                (),
+    .usb_ref_val_o (usb20_if_inst.usb_ref_val_o),
     .usb_ref_pulse_o              (),
 
     .ram_cfg_i                    (prim_ram_1p_pkg::RAM_1P_CFG_REQ_DEFAULT),
