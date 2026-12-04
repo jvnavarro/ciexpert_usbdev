@@ -40,8 +40,8 @@ module tb;
     .rst_ni(rst_n)
   );
 
-  // D+/D- (cio_usb_d*_i) are driven by usb20_driver; VBUS is always present
-  assign usb20_if_inst.cio_sense_i  = 1'b1;
+  // D+/D- are driven by usb20_driver; VBUS is controlled by the USB interface.
+  assign usb20_if_inst.cio_sense_i = usb20_if_inst.drive_vbus;
 
 
   // AON module
@@ -111,7 +111,7 @@ module tb;
     .usb_aon_bus_not_idle_i       (usb_aon_bus_not_idle),
     .usb_aon_wake_detect_active_i (usb_aon_wake_detect_active),
 
-    .usb_ref_val_o                (),
+    .usb_ref_val_o (usb20_if_inst.usb_ref_val_o),
     .usb_ref_pulse_o              (),
 
     .ram_cfg_i                    (prim_ram_1p_pkg::RAM_1P_CFG_REQ_DEFAULT),
