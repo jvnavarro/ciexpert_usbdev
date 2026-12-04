@@ -8,9 +8,9 @@ From inside `dv/`:
 ```
 cov_ot/run_cov_ot.sh <vseq> <num_seeds>      # e.g.: cov_ot/run_cov_ot.sh usbdev_smoke_vseq 10
 ```
-The script uses seeds 1 to N. The output goes to `dv/out_cov_ot/`, which is not tracked by git:
-- report: `out_cov_ot/urg_report/dashboard.txt`;
-- failed seeds: `out_cov_ot/falhas.txt` (if the file does not exist, all seeds passed).
+The script uses seeds 1 to N. The output goes to `dv/out_cov_ot_<vseq>/` (one folder per test), which is not tracked by git:
+- report: `out_cov_ot_<vseq>/urg_report/dashboard.txt`;
+- failed seeds: `out_cov_ot_<vseq>/falhas.txt` (if the file does not exist, all seeds passed).
 
 ## Origin of the files
 Copied without changes from [OpenTitan](https://github.com/lowRISC/opentitan), commit `5b83d34b99`, Apache 2.0 license (the copyright notice is kept in each file):
