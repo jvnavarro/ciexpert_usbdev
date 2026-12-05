@@ -10,13 +10,14 @@ interface usb20_if (
   // Host-controlled VBUS presence; asserted by default.
   logic drive_vbus = 1'b1;
 
-  // Host-controlled VBUS presence; asserted by default
-  logic drive_vbus = 1'b1;
-
   // DUT outputs (driven by the USB device)
   logic cio_usb_dp_o;
   logic cio_usb_dn_o;
   logic usb_ref_val_o;
+  logic usb_tx_d_o;
+  logic usb_tx_se0_o;
+  logic usb_tx_use_d_se0_o;
+  logic usb_rx_enable_o;
 
   // Output enable signals (driven by the USB device)
   logic cio_usb_dp_en_o;

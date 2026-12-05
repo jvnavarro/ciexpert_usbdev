@@ -42,6 +42,10 @@ module tb;
 
   // D+/D- are driven by usb20_driver; VBUS is controlled by the USB interface.
   assign usb20_if_inst.cio_sense_i = usb20_if_inst.drive_vbus;
+  // Behavioral model of the external differential receiver (matches prim_usb_diff_rx)
+  // Outputs 1 when D+ > D- (D+ = 1, D- = 0) and the receiver is enabled, 0 otherwise.
+  logic usb_rx_d;
+  assign usb_rx_d = usb20_if_inst.usb_rx_enable_o ? (usb20_if_inst.cio_usb_dp_i & ~usb20_if_inst.cio_usb_dn_i) : 1'b0;
 
 
   // AON module
@@ -88,20 +92,20 @@ module tb;
 
     .cio_usb_dp_i                 (usb20_if_inst.cio_usb_dp_i),
     .cio_usb_dn_i                 (usb20_if_inst.cio_usb_dn_i),
-    .usb_rx_d_i                   (1'b1),
+    .usb_rx_d_i                   (usb_rx_d),
 
     .cio_usb_dp_o                 (usb20_if_inst.cio_usb_dp_o),
     .cio_usb_dp_en_o              (usb20_if_inst.cio_usb_dp_en_o),
     .cio_usb_dn_o                 (usb20_if_inst.cio_usb_dn_o),
     .cio_usb_dn_en_o              (usb20_if_inst.cio_usb_dn_en_o),
-    .usb_tx_se0_o                 (),
-    .usb_tx_d_o                   (),
+    .usb_tx_se0_o                 (usb20_if_inst.usb_tx_se0_o),
+    .usb_tx_d_o                   (usb20_if_inst.usb_tx_d_o),
 
     .cio_sense_i                  (usb20_if_inst.cio_sense_i),
     .usb_dp_pullup_o              (usbdev_dp_pullup_en),
     .usb_dn_pullup_o              (usbdev_dn_pullup_en),
-    .usb_rx_enable_o              (),
-    .usb_tx_use_d_se0_o           (),
+    .usb_rx_enable_o              (usb20_if_inst.usb_rx_enable_o),
+    .usb_tx_use_d_se0_o           (usb20_if_inst.usb_tx_use_d_se0_o),
 
     .usb_aon_suspend_req_o        (usb_aon_suspend_req),
     .usb_aon_wake_ack_o           (usb_aon_wake_ack),
