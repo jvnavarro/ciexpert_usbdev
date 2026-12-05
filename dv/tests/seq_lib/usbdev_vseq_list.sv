@@ -4,7 +4,7 @@
 `include "usbdev_smoke_vseq.sv"
 `include "usbdev_in_trans_vseq.sv"
 `include "usbdev_pkt_sent_vseq.sv"
-  `include "usbdev_disconnected_vseq.sv"
+`include "usbdev_disconnected_vseq.sv"
 `include "usbdev_data_toggle_clear_vseq.sv"
 `include "usbdev_av_buffer_vseq.sv"
 `include "usbdev_phy_config_pinflip_vseq.sv"
@@ -19,3 +19,4 @@
 `include "usbdev_aon_wake_reset_vseq.sv"
 `include "usbdev_aon_wake_disconnect_vseq.sv"
 `include "usbdev_phy_config_eop_single_bit_handling_vseq.sv"
+`include "usbdev_phy_config_rand_bus_type_vseq.sv"
