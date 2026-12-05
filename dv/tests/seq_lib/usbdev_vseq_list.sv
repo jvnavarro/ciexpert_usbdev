@@ -20,3 +20,4 @@
 `include "usbdev_aon_wake_disconnect_vseq.sv"
 `include "usbdev_phy_config_eop_single_bit_handling_vseq.sv"
 `include "usbdev_phy_config_rand_bus_type_vseq.sv"
+`include "usbdev_phy_config_rx_dp_dn_vseq.sv"
