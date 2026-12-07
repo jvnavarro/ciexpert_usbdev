@@ -5,7 +5,8 @@
 #
 # Usage (from dv/):  cov_ot/run_cov_ot.sh <vseq> <num_seeds>
 #   e.g.: cov_ot/run_cov_ot.sh usbdev_smoke_vseq 50
-# Output: out_cov_ot/  (report in out_cov_ot/urg_report/dashboard.txt)
+# Output: out_cov_ot_<vseq>/  (report in out_cov_ot_<vseq>/urg_report/dashboard.txt)
+#         one folder per vseq, so a new run never overwrites another test's results
 
 set -e
 # load VCS first (the Makefile "command -v" check does not work with VCS="vcs <options>")
@@ -13,7 +14,7 @@ source /usr/share/Modules/init/bash && module load vcs/W-2024.09-SP2-3
 SEQ=${1:-usbdev_smoke_vseq}
 N=${2:-50}
 CFG=$(cd "$(dirname "$0")" && pwd)
-OUT=$(pwd)/out_cov_ot
+OUT=$(pwd)/out_cov_ot_$SEQ
 DB=$OUT/simv.vdb
 
 # Compile options (hw/dv/tools/dvsim/vcs.hjson, build mode vcs_cov)

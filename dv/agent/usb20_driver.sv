@@ -170,6 +170,8 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
   // Returns an empty pkt if the DUT does not start sending within RSP_TIMEOUT_CYCLES.
   virtual protected task receive_from_dut(output byte pkt[$]);
     bit       prev_dp;     // previous D+ value (for NRZI)
+    bit       raw_dp;
+    bit       raw_dn; 
     bit       cur_dp;
     bit       cur_dn;
     bit       b;           // decoded bit
@@ -198,8 +200,12 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
     // 3. One bit per iteration
     forever begin
       // Sample the signal in the middle of the current bit
-      cur_dp = cfg.pinflip ? vif.cio_usb_dn_o : vif.cio_usb_dp_o;
-      cur_dn = cfg.pinflip ? vif.cio_usb_dp_o : vif.cio_usb_dn_o;
+      // In D/SE0 TX mode, reconstruct physical D+/D- from usb_tx_d_o and usb_tx_se0_o.
+      raw_dp = vif.usb_tx_use_d_se0_o ? (vif.usb_tx_d_o & ~vif.usb_tx_se0_o)  : vif.cio_usb_dp_o;
+      raw_dn = vif.usb_tx_use_d_se0_o ? (~vif.usb_tx_d_o & ~vif.usb_tx_se0_o) : vif.cio_usb_dn_o;
+      
+      cur_dp = cfg.pinflip ? raw_dn : raw_dp;
+      cur_dn = cfg.pinflip ? raw_dp : raw_dn;
 
       // Line in SE0 -> end of packet (EOP)
       if (cur_dp == 1'b0 && cur_dn == 1'b0) break;
