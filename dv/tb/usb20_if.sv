@@ -14,6 +14,7 @@ interface usb20_if (
   logic cio_usb_dp_o;
   logic cio_usb_dn_o;
   logic usb_ref_val_o;
+  logic usb_ref_pulse_o; // 1-cycle SOF (Start of Frame) reference pulse from DUT
   logic usb_tx_d_o;
   logic usb_tx_se0_o;
   logic usb_tx_use_d_se0_o;
