@@ -5,7 +5,7 @@
 - Verify that the device unable to consume packets at such a rate will set NAK responses even though endpoint is enabled.
 */
 
-class usbdev_nak_to_out_trans_vseq extends usbdev_smoke_vseq;
+class usbdev_nak_to_out_trans_vseq extends usbdev_rx_full_vseq;
   `uvm_object_utils(usbdev_nak_to_out_trans_vseq)
 
   function new(string name = "usbdev_nak_to_out_trans_vseq");
@@ -13,14 +13,11 @@ class usbdev_nak_to_out_trans_vseq extends usbdev_smoke_vseq;
   endfunction
 
   virtual task body();
-    configure_and_connect();  // already provides 1 buffer to the AV OUT FIFO
+    // 1. rx_full body: the AV OUT FIFO is empty and the RX FIFO is full
+    super.body();
 
-    // 1. Provide 7 OUT buffers in total (one per packet that the RX FIFO accepts)
-
-    // 2. Send 7 OUT packets and check the ACK of each one, without reading the rxfifo.
-    //    The AV OUT FIFO is now empty and the RX FIFO is full for OUT packets
-
-    // 3. Send one more OUT packet (endpoint still enabled) and check the DUT answers NAK
+    // 2. One more OUT packet (endpoint still enabled): the DUT cannot take it, expect NAK
+    send_no_pop(1'b0, RX_FIFO_DEPTH, usb_transaction::PID_NAK);
   endtask
 
 endclass

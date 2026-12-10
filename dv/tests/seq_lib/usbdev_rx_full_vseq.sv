@@ -40,8 +40,9 @@ class usbdev_rx_full_vseq extends usbdev_smoke_vseq;
     `DV_CHECK_EQ(cfg.intr_vif.sample() & mask, mask, "rx_full interrupt pin is low")
   endtask
 
-  // Sends token + DATA and checks the ACK; the packet stays in the RX FIFO
-  virtual task send_no_pop(bit is_setup, int pkt_idx);
+  // Sends token + DATA and checks the handshake (ACK by default); the packet stays in the RX FIFO
+  virtual task send_no_pop(bit is_setup, int pkt_idx,
+                           usb_transaction::usb_pid_e exp_pid = usb_transaction::PID_ACK);
     usb_transaction            usb_rsp;
     uvm_sequence_item          rsp_base;
     usb_transaction::usb_pid_e token_pid;
@@ -76,8 +77,9 @@ class usbdev_rx_full_vseq extends usbdev_smoke_vseq;
 
     if (usb_rsp.no_response)
       `uvm_error(get_type_name(), $sformatf("Packet %0d: DUT did not respond to DATA", pkt_idx))
-    else if (usb_rsp.pid != usb_transaction::PID_ACK)
-      `uvm_error(get_type_name(), $sformatf("Packet %0d: expected ACK, got %s", pkt_idx, usb_rsp.pid.name()))
+    else if (usb_rsp.pid != exp_pid)
+      `uvm_error(get_type_name(), $sformatf("Packet %0d: expected %s, got %s",
+                 pkt_idx, exp_pid.name(), usb_rsp.pid.name()))
   endtask
 
 endclass
