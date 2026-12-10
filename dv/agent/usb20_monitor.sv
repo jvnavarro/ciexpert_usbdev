@@ -23,8 +23,10 @@ class usb20_monitor extends dv_base_monitor #(.ITEM_T(usb_transaction),.CFG_T (u
   // sending (cio_usb_dp_en_o = 1) the line is on the _o pins, otherwise on _i (host).
   // All pin reads go through here.
   function bit dut_driving(); return (vif.cio_usb_dp_en_o == 1'b1); endfunction
-  function bit raw_dp();      return dut_driving() ? vif.cio_usb_dp_o : vif.cio_usb_dp_i; endfunction
-  function bit raw_dn();      return dut_driving() ? vif.cio_usb_dn_o : vif.cio_usb_dn_i; endfunction
+  function bit dut_tx_dp();   return vif.usb_tx_use_d_se0_o ? (vif.usb_tx_d_o & ~vif.usb_tx_se0_o) : vif.cio_usb_dp_o; endfunction
+  function bit dut_tx_dn();   return vif.usb_tx_use_d_se0_o ? (~vif.usb_tx_d_o & ~vif.usb_tx_se0_o) : vif.cio_usb_dn_o; endfunction
+  function bit raw_dp();      return dut_driving() ? dut_tx_dp() : vif.cio_usb_dp_i; endfunction
+  function bit raw_dn();      return dut_driving() ? dut_tx_dn() : vif.cio_usb_dn_i; endfunction
   function bit line_dp();     return cfg.pinflip ? raw_dn() : raw_dp(); endfunction
   function bit line_dn();     return cfg.pinflip ? raw_dp() : raw_dn(); endfunction
 
