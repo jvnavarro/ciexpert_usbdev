@@ -6,6 +6,7 @@
 `include "usbdev_pkt_sent_vseq.sv"
 `include "usbdev_disconnected_vseq.sv"
 `include "usbdev_host_lost_vseq.sv"
+`include "usbdev_link_reset_vseq.sv"
 `include "usbdev_data_toggle_clear_vseq.sv"
 `include "usbdev_av_buffer_vseq.sv"
 `include "usbdev_phy_config_pinflip_vseq.sv"
