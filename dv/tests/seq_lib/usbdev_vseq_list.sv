@@ -24,3 +24,4 @@
 `include "usbdev_phy_config_rx_dp_dn_vseq.sv"
 `include "usbdev_phy_config_tx_use_d_se0_vseq.sv"
 `include "usbdev_phy_config_usb_ref_disable_vseq.sv"
+`include "usbdev_enable_vseq.sv"
