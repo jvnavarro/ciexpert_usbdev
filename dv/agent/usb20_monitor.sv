@@ -9,6 +9,11 @@ class usb20_monitor extends dv_base_monitor #(.ITEM_T(usb_transaction),.CFG_T (u
   localparam int unsigned CYCLES_PER_US   = 48;
   localparam int unsigned RESET_MIN_CYCLES = (5 * CYCLES_PER_US) / 2;
 
+ // Resume signaling timing.
+localparam int unsigned RESUME_MIN_CYCLES = 1000 * CYCLES_PER_US;
+localparam int unsigned RESUME_SE0_CYCLES = 16 * 4;
+localparam int unsigned RESUME_J_CYCLES   = 8 * 4;  
+
   function new(string name = "usb20_monitor", uvm_component parent = null);
     super.new(name, parent);
   endfunction
@@ -68,8 +73,11 @@ class usb20_monitor extends dv_base_monitor #(.ITEM_T(usb_transaction),.CFG_T (u
       end else begin
         collect_packet(trans, valid);
 
-        // In USB, DATA and handshake packets take the direction and EP of the previous token
-        if (trans.pid == usb_transaction::PID_IN) begin
+        // Resume signaling is a bus event, not a USB packet.
+  if (trans.kind == usb_transaction::USB_ITEM_RESUME) begin
+    current_dir_in = 1'b0;
+    current_endp   = 4'h0;
+  end else if (trans.pid == usb_transaction::PID_IN) begin
           current_dir_in = 1'b1;
           current_endp   = trans.endp;
           trans.dir_in   = 1'b1;
@@ -166,6 +174,73 @@ class usb20_monitor extends dv_base_monitor #(.ITEM_T(usb_transaction),.CFG_T (u
     end
   endtask
 
+// Collect sustained K signaling followed by a Low Speed EOP.
+task collect_resume_signaling(
+  usb_transaction trans,
+  output bit valid
+);
+
+  int unsigned k_cycles;
+  int unsigned se0_cycles;
+  bit idle_valid;
+
+  // Eight clock cycles have already been consumed
+  // while examining the first two SYNC bits.
+  k_cycles = 8;
+  se0_cycles = 0;
+  idle_valid = 1'b1;
+  valid = 1'b0;
+
+  while (line_is_k()) begin
+    k_cycles++;
+    @(posedge vif.clk_i);
+  end
+
+  // Reject short or malformed signaling.
+  if (k_cycles < RESUME_MIN_CYCLES - 1) begin
+    `uvm_error(`gfn,
+      $sformatf("Invalid Resume K duration: %0d cycles",
+                k_cycles))
+    return;
+  end
+
+  // Measure the SE0 portion of the Low Speed EOP.
+  while (line_is_se0()) begin
+    se0_cycles++;
+    @(posedge vif.clk_i);
+  end
+
+  // Verify the return to J for one Low Speed bit.
+  repeat (RESUME_J_CYCLES) begin
+    if (!line_is_j())
+      idle_valid = 1'b0;
+
+    @(posedge vif.clk_i);
+  end
+
+  trans.kind = usb_transaction::USB_ITEM_RESUME;
+  trans.resume_us = (k_cycles + CYCLES_PER_US / 2)
+                    / CYCLES_PER_US;
+
+  valid = (se0_cycles >= RESUME_SE0_CYCLES - 1) &&
+          (se0_cycles <= RESUME_SE0_CYCLES + 1) &&
+          idle_valid &&
+          !trans.from_device;
+
+  if (!valid) begin
+    `uvm_error(`gfn,
+      $sformatf(
+        "Invalid Resume Signaling: SE0=%0d cycles J_valid=%0b",
+        se0_cycles, idle_valid))
+  end else begin
+    `uvm_info(`gfn,
+      $sformatf("Resume Signaling detected: %0d us",
+                trans.resume_us),
+      UVM_LOW)
+  end
+
+endtask
+
   task collect_packet(usb_transaction trans, output bit valid);
     bit [7:0]  sync_byte;
     bit [7:0]  pid_byte;
@@ -178,11 +253,24 @@ class usb20_monitor extends dv_base_monitor #(.ITEM_T(usb_transaction),.CFG_T (u
 
     valid = 1'b1;
 
-    // 1. Read the SYNC byte
-    for (int i = 0; i < 8; i++) begin
-      get_next_bit(raw_bit, eop);
-      sync_byte[i] = raw_bit;
-    end
+    // 1. Read the SYNC byte or detect Resume Signaling.
+for (int i = 0; i < 8; i++) begin
+  get_next_bit(raw_bit, eop);
+  sync_byte[i] = raw_bit;
+
+  // A valid SYNC begins with alternating K and J.
+  // Two initial K bits may indicate Resume Signaling.
+  if (i == 1 &&
+      sync_byte[0] == 1'b0 &&
+      sync_byte[1] == 1'b1 &&
+      line_is_k() &&
+      !trans.from_device) begin
+
+    collect_resume_signaling(trans, valid);
+    return;
+
+  end
+end
     // SYNC: the bits on the wire are 0,0,0,0,0,0,0,1 and bit i goes to sync_byte[i] -> 8'h80
     if (sync_byte != 8'h80) begin
       `uvm_error(`gfn, $sformatf("Invalid SYNC: 0x%02h (expected 0x80)", sync_byte))
