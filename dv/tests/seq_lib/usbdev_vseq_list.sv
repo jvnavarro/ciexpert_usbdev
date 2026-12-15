@@ -19,6 +19,7 @@
 `include "usbdev_av_overflow_vseq.sv"
 `include "usbdev_av_empty_vseq.sv"
 `include "usbdev_rx_full_vseq.sv"
+`include "usbdev_nak_to_out_trans_vseq.sv"
 `include "usbdev_pkt_received_vseq.sv"
 `include "usbdev_aon_wake_reset_vseq.sv"
 `include "usbdev_aon_wake_disconnect_vseq.sv"
