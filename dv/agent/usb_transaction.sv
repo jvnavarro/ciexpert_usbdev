@@ -17,12 +17,14 @@ class usb_transaction extends uvm_sequence_item;
   typedef enum bit [1:0] {
     USB_ITEM_NORMAL,
     USB_ITEM_BUS_RESET,
-    USB_ITEM_IDLE
+    USB_ITEM_IDLE,
+    USB_ITEM_RESUME
   } item_kind_e;
 
   rand item_kind_e kind;
   rand int unsigned reset_us;
   rand int unsigned idle_bits;
+  rand int unsigned resume_us;
   // Header fields
   rand usb_pid_e pid;
   rand bit [6:0] addr;
@@ -68,7 +70,19 @@ class usb_transaction extends uvm_sequence_item;
   constraint c_idle_bits {
     idle_bits inside {[1:100]};
   }
-
+ 
+// Resume signaling duration in microseconds.
+constraint c_resume_us {
+  if (kind == USB_ITEM_RESUME) {
+    resume_us inside {[1000:4999], [18000:23999]};
+  } else {
+    resume_us == 0;
+  }
+}
+// Resume signaling must be explicitly requested.
+constraint c_resume_kind_default {
+  soft kind != USB_ITEM_RESUME;
+}
   `uvm_object_utils_begin(usb_transaction)
     `uvm_field_enum(item_kind_e, kind, UVM_DEFAULT)
     `uvm_field_enum(usb_pid_e, pid, UVM_DEFAULT)
@@ -79,6 +93,7 @@ class usb_transaction extends uvm_sequence_item;
     `uvm_field_array_int(data, UVM_DEFAULT)
     `uvm_field_int(reset_us, UVM_DEFAULT)
     `uvm_field_int(idle_bits, UVM_DEFAULT)
+    `uvm_field_int(resume_us, UVM_DEFAULT)
     `uvm_field_int(crc5, UVM_DEFAULT)
     `uvm_field_int(crc16, UVM_DEFAULT)
     `uvm_field_int(want_rsp, UVM_DEFAULT)
