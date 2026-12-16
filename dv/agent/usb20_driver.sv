@@ -163,6 +163,34 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
     drive_line(LINE_J, 1);
   endtask
 
+// USB Resume Signaling: sustained K followed by a Low Speed EOP.
+virtual protected task drive_resume_signaling(
+  int unsigned resume_us
+);
+
+  `uvm_info(`gfn,
+    $sformatf("Driving Resume Signaling for %0d us", resume_us),
+    UVM_LOW)
+
+  // Sustained K state.
+  cur_line = LINE_K;
+  set_line(cur_line);
+  repeat (resume_us * CYCLES_PER_US) @(posedge vif.clk_i);
+
+  // Low Speed EOP: two SE0 bits and one J bit.
+  cur_line = LINE_SE0;
+  drive_line(cur_line, 16);
+
+  cur_line = LINE_J;
+  ones_cnt = 0;
+
+  drive_line(LINE_J, 8);
+
+  `uvm_info(`gfn,
+    "Resume Signaling completed", UVM_LOW)
+
+endtask
+
   // ---------------------------------------------------------
   // RECEIVE: decodes what the DUT sends (_o pins), the reverse of send_*
   // ---------------------------------------------------------
@@ -300,6 +328,7 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
       case (req.kind)
         usb_transaction::USB_ITEM_BUS_RESET: drive_bus_reset(req.reset_us);
         usb_transaction::USB_ITEM_IDLE:      drive_line(LINE_J, req.idle_bits);
+        usb_transaction::USB_ITEM_RESUME:    drive_resume_signaling(req.resume_us);
         default: begin
           drive_line(LINE_J, 2); // inter-packet gap of 2 bit times
           drive_packet(req);
