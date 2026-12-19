@@ -343,7 +343,8 @@ end
 
         usb_transaction::PID_ACK,
         usb_transaction::PID_NAK,
-        usb_transaction::PID_STALL: begin
+        usb_transaction::PID_STALL,
+        usb_transaction::PID_NYET: begin
           // Handshake: the packet ends after the PID, nothing else to read
         end
 

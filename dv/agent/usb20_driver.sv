@@ -142,11 +142,13 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
       // Token: ADDR (7b) + ENDP (4b), SOF: frame number (11b), followed by CRC5 (MSB first)
       bit [10:0] fields = req.is_sof() ? req.frame_num : {req.endp, req.addr};
       bit [4:0]  crc5   = calc_crc5(fields);
+      if (req.corrupt_crc) crc5 = ~crc5;
       for (int i = 0; i < 11; i++) send_bit(fields[i]);
       for (int i = 4; i >= 0; i--) send_bit(crc5[i]);
     end else if (req.is_data()) begin
       // Data: payload byte by byte, followed by CRC16 (MSB first)
       bit [15:0] crc16 = calc_crc16(req.data);
+      if (req.corrupt_crc) crc16 = ~crc16;
       foreach (req.data[i]) send_byte(req.data[i]);
       for (int i = 15; i >= 0; i--) send_bit(crc16[i]);
     end
