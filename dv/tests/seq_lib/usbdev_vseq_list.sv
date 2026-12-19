@@ -33,3 +33,4 @@
 `include "usbdev_phy_config_usb_ref_disable_vseq.sv"
 `include "usbdev_enable_vseq.sv"
 `include "usbdev_fifo_rst_vseq.sv"
+`include "usbdev_resume_link_active_vseq.sv"
