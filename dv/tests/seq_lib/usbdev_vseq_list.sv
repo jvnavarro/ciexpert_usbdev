@@ -35,3 +35,4 @@
 `include "usbdev_fifo_rst_vseq.sv"
 `include "usbdev_resume_link_active_vseq.sv"
 `include "usbdev_link_in_err_vseq.sv"
+`include "usbdev_rx_crc_err_vseq.sv"
