@@ -40,7 +40,8 @@ class usb_transaction extends uvm_sequence_item;
   bit [4:0]  crc5;   // monitor: CRC5 captured from Token/SOF packets
   bit [15:0] crc16;  // monitor: CRC16 captured from DATA packets
   bit want_rsp;    // req: 1 = the sequence wants the DUT response (will call get_response)
-  bit corrupt_crc; // req: 1 = invert CRC5/CRC16 on the wire to inject a CRC error
+  bit corrupt_crc;      // req: 1 = invert CRC5/CRC16 on the wire to inject a CRC error
+  bit [3:0] corrupt_pid_mask; // req: non-zero XOR mask applied to upper 4 PID check bits
   bit no_response; // driver rsp: 1 = the DUT did not respond in time
   bit from_device; // monitor: 1 = packet sent by the DUT, 0 = by the host
   // ---------------------------------------------------------
@@ -100,6 +101,7 @@ constraint c_resume_kind_default {
     `uvm_field_int(crc16, UVM_DEFAULT)
     `uvm_field_int(want_rsp, UVM_DEFAULT)
     `uvm_field_int(corrupt_crc, UVM_DEFAULT)
+    `uvm_field_int(corrupt_pid_mask, UVM_DEFAULT)
     `uvm_field_int(no_response, UVM_DEFAULT)
     `uvm_field_int(from_device, UVM_DEFAULT)
   `uvm_object_utils_end

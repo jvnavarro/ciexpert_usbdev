@@ -135,8 +135,8 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
   virtual protected task drive_packet(usb_transaction req);
     send_sync();
 
-    // PID followed by its complement
-    send_byte({~req.pid, req.pid});
+    // PID followed by its complement (optionally corrupted via corrupt_pid_mask)
+    send_byte({(~req.pid) ^ req.corrupt_pid_mask, req.pid});
 
     if (req.is_token() || req.is_sof()) begin
       // Token: ADDR (7b) + ENDP (4b), SOF: frame number (11b), followed by CRC5 (MSB first)

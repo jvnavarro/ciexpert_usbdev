@@ -284,7 +284,11 @@ end
     end
     // PID: the upper 4 bits are the complement of the lower 4
     if (valid && pid_byte[7:4] != ~pid_byte[3:0]) begin
-      `uvm_error(`gfn, $sformatf("Invalid PID: 0x%02h (check bits do not match)", pid_byte))
+      if (cfg.allow_invalid_pid && !trans.from_device) begin
+        `uvm_info(`gfn, $sformatf("Expected invalid PID from host: 0x%02h", pid_byte), UVM_LOW)
+      end else begin
+        `uvm_error(`gfn, $sformatf("Invalid PID: 0x%02h (check bits do not match)", pid_byte))
+      end
       valid = 1'b0;
     end
 
