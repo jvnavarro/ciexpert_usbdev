@@ -1,20 +1,3 @@
-/*Verify the DUT response to SETUP/OUT data packets under the various possible states of
- the Available OUT/SETUP Buffer FIFOs and Rx FIFO.
-
-- Choose levels for each of the FIFOs at random and populate the FIFOs accordingly, i.e.
- in the case of Av OUT/SETUP buffer FIFOs supply the appropriate number of buffers for use,
- and for the Rx FIFO send that number of SETUP DATA packets without removing them from the FIFO.
-
-- Use ascending endpoint numbers for each transmitted packet so that there is no issue
-of a data toggle mismatch leading to packet drops.
-
-- Choose at random whether to send a SETUP DATA packet, a regular OUT DATA packet
-or an Isochronous OUT DATA packet.
-
-- Predict the response of the device, which may be either ACK, NAK or no response.
-
-- Send the packet and verify that the DUT produces the expected response.*/
-
 class usbdev_fifo_levels_vseq extends usbdev_fifo_rst_vseq;  // reuses check_levels and the depth constants
   `uvm_object_utils(usbdev_fifo_levels_vseq)
 

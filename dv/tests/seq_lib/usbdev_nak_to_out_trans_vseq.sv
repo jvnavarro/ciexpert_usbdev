@@ -1,10 +1,3 @@
-/*Verify that the device sends out NAK responses to OUT transactions when available buffer is empty and RX FIFO is full.
-
-- Send out packets to the device at such a rate that avbuffer gets empty and RX FIFO becomes full.
-
-- Verify that the device unable to consume packets at such a rate will set NAK responses even though endpoint is enabled.
-*/
-
 class usbdev_nak_to_out_trans_vseq extends usbdev_rx_full_vseq;
   `uvm_object_utils(usbdev_nak_to_out_trans_vseq)
 
