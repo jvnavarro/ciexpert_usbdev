@@ -1,12 +1,3 @@
-/*Verify the functionality of rx_full signal when RX FIFO is full.
-
-- Enable the interrupt for RX full by setting INTR_ENABLE[8] and then send back to back packets to the device.
-
-- Don't service the packets received by popping out from rx_fifo; leave it to become full.
-
-- Verify that this interrupt pin goes high once the received fifo is full.
-*/
-
 class usbdev_rx_full_vseq extends usbdev_smoke_vseq;
   `uvm_object_utils(usbdev_rx_full_vseq)
 

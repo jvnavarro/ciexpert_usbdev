@@ -38,3 +38,5 @@
 `include "usbdev_link_in_err_vseq.sv"
 `include "usbdev_rx_crc_err_vseq.sv"
 `include "usbdev_rx_pid_err_vseq.sv"
+`include "usbdev_fifo_levels_vseq.sv" 
+`include "usbdev_rxenable_out_vseq.sv"

@@ -1,14 +1,3 @@
-/*Verify that if a write was done to either the Available OUT Buffer FIFO or the Available SETUP Buffer FIFO when the FIFO was full the 'av_overflow' signal becomes high.
-
-- Fill both of the Available buffer FIFOs.
-
-- Choose at random whether to supply an additional OUT buffer or a SETUP buffer.
-
-- Attempt to write a buffer ID to the chosen FIFO.
-
-- Verify that this interrupt pin goes high indicating that the available fifo has reached the overflowing condition.
-*/
-
 class usbdev_av_overflow_vseq extends usbdev_base_vseq;
   `uvm_object_utils(usbdev_av_overflow_vseq)
 
