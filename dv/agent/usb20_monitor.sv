@@ -4,6 +4,10 @@ class usb20_monitor extends dv_base_monitor #(.ITEM_T(usb_transaction),.CFG_T (u
   // Variables used to undo NRZI and bit stuffing
   bit prev_dp;
   int ones_cnt;
+  bit check_packet_bitstuff;
+  bit bitstuff_error;
+  bit bitstuff_pending_eop;
+  int unsigned stuffed_bits_cnt;
 
   // Min SE0 duration for a bus reset: 2.5 us per the USB spec (48 cycles = 1 us)
   localparam int unsigned CYCLES_PER_US   = 48;
@@ -39,6 +43,24 @@ localparam int unsigned RESUME_J_CYCLES   = 8 * 4;
   function bit line_is_j();   return (line_dp() == 1'b1 && line_dn() == 1'b0); endfunction
   function bit line_is_k();   return (line_dp() == 1'b0 && line_dn() == 1'b1); endfunction
   function bit line_is_se0(); return (line_dp() == 1'b0 && line_dn() == 1'b0); endfunction
+
+  // Calculate USB CRC16 using the reflected polynomial.
+  // Return the complemented CRC in reflected representation.
+  function automatic bit [15:0] calc_expected_crc16(byte data[]);
+    bit [15:0] crc = 16'hFFFF;
+
+    foreach (data[i]) begin
+      for (int b = 0; b < 8; b++) begin
+        if (crc[0] ^ data[i][b]) begin
+          crc = (crc >> 1) ^ 16'hA001;
+        end else begin
+          crc = crc >> 1;
+        end
+      end
+    end
+
+    return ~crc;
+  endfunction
 
   // Task called by the parent class dv_base_monitor
   virtual protected task collect_trans();
@@ -144,6 +166,14 @@ localparam int unsigned RESUME_J_CYCLES   = 8 * 4;
   task get_next_bit(output bit out_bit, output bit eop);
     bit current_dp;
 
+    // Report an EOP already detected while expecting a stuffed bit.
+    if (bitstuff_pending_eop) begin
+      bitstuff_pending_eop = 1'b0;
+      out_bit = 1'b0;
+      eop = 1'b1;
+      return;
+    end
+
     // 1. Wait until the middle of the bit time (2 cycles at 48 MHz) to sample reliably
     repeat (2) @(posedge vif.clk_i);
     eop = line_is_se0();
@@ -166,9 +196,27 @@ localparam int unsigned RESUME_J_CYCLES   = 8 * 4;
 
     // 4. Undo bit stuffing (unstuffing)
     if (ones_cnt == 6) begin
-      // The sender inserted a stuffed '0' here: skip its bit time (4 cycles)
+      // Sample the expected stuffed zero.
       repeat (2) @(posedge vif.clk_i);
-      prev_dp = line_dp(); // update the reference, since the stuffed '0' toggled the pin
+
+      if (check_packet_bitstuff) begin
+        if (line_is_se0()) begin
+          // EOP arrived before the mandatory stuffed zero.
+          bitstuff_error = 1'b1;
+          bitstuff_pending_eop = 1'b1;
+          ones_cnt = 0;
+          return;
+        end
+
+        if ((!line_is_j() && !line_is_k()) ||
+            (line_dp() == prev_dp)) begin
+          bitstuff_error = 1'b1;
+        end else begin
+          stuffed_bits_cnt++;
+        end
+      end
+
+      prev_dp = line_dp();
       repeat (2) @(posedge vif.clk_i);
       ones_cnt = 0;
     end
@@ -252,6 +300,12 @@ endtask
     byte       bytes[$];
 
     valid = 1'b1;
+
+    // Initialize bit stuffing validation for the current packet.
+    check_packet_bitstuff = cfg.check_dut_bitstuff && trans.from_device;
+    bitstuff_error = 1'b0;
+    bitstuff_pending_eop = 1'b0;
+    stuffed_bits_cnt = 0;
 
     // 1. Read the SYNC byte or detect Resume Signaling.
 for (int i = 0; i < 8; i++) begin
@@ -342,8 +396,45 @@ end
             trans.data = new[bytes.size() - 2];
             foreach (trans.data[i]) trans.data[i] = bytes[i];
             trans.crc16 = {<<{bytes[bytes.size() - 2], bytes[bytes.size() - 1]}};
+
+            // Validate CRC16 of DATA packets transmitted by the DUT.
+            if (cfg.check_dut_crc16 && trans.from_device) begin
+              bit [15:0] expected_crc16;
+              bit [15:0] received_crc16;
+
+              expected_crc16 = calc_expected_crc16(trans.data);
+              received_crc16 = {bytes[bytes.size() - 1],
+                                bytes[bytes.size() - 2]};
+
+              if (received_crc16 !== expected_crc16) begin
+                `uvm_error(`gfn,
+                  $sformatf("DUT CRC16 mismatch: expected 0x%04h, received 0x%04h",
+                            expected_crc16, received_crc16))
+                valid = 1'b0;
+              end else begin
+                `uvm_info(`gfn,
+                  $sformatf("DUT CRC16 validated: 0x%04h (%0d payload bytes)",
+                            received_crc16, trans.data.size()),
+                  UVM_LOW)
+              end
+            end
+          end
+
+          // Validate bit stuffing of DATA packets transmitted by the DUT.
+          if (check_packet_bitstuff) begin
+            if (bitstuff_error) begin
+              `uvm_error(`gfn,
+                "DUT DATA packet contains a bit stuffing violation")
+              valid = 1'b0;
+            end else if (valid) begin
+              `uvm_info(`gfn,
+                $sformatf("DUT bit stuffing validated: %0d stuffed bits",
+                          stuffed_bits_cnt),
+                UVM_LOW)
+            end
           end
         end
+
 
         usb_transaction::PID_ACK,
         usb_transaction::PID_NAK,
