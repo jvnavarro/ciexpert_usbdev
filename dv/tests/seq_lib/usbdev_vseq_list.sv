@@ -43,3 +43,4 @@
 `include "usbdev_rxenable_out_vseq.sv"
 `include "usbdev_bitstuff_err_vseq.sv"
 `include "usbdev_link_out_err_vseq.sv"
+`include "usbdev_invalid_data1_data0_toggle_test_vseq.sv"
