@@ -4,6 +4,7 @@ class usb20_monitor extends dv_base_monitor #(.ITEM_T(usb_transaction),.CFG_T (u
   // Variables used to undo NRZI and bit stuffing
   bit prev_dp;
   int ones_cnt;
+  bit trans_from_device;
   bit check_packet_bitstuff;
   bit bitstuff_error;
   bit bitstuff_pending_eop;
@@ -199,6 +200,20 @@ localparam int unsigned RESUME_J_CYCLES   = 8 * 4;
       // Sample the expected stuffed zero.
       repeat (2) @(posedge vif.clk_i);
 
+      if (cfg.allow_bitstuff_err && !trans_from_device &&
+          (line_is_se0() || line_dp() == prev_dp)) begin
+        // Host intentionally bypassed bit stuffing (7th consecutive '1').
+        bitstuff_error = 1'b1;
+        ones_cnt = 0;
+        if (line_is_se0()) begin
+          bitstuff_pending_eop = 1'b1;
+          return;
+        end
+        prev_dp = line_dp();
+        repeat (2) @(posedge vif.clk_i);
+        return;
+      end
+
       if (check_packet_bitstuff) begin
         if (line_is_se0()) begin
           // EOP arrived before the mandatory stuffed zero.
@@ -302,6 +317,7 @@ endtask
     valid = 1'b1;
 
     // Initialize bit stuffing validation for the current packet.
+    trans_from_device = trans.from_device;
     check_packet_bitstuff = cfg.check_dut_bitstuff && trans.from_device;
     bitstuff_error = 1'b0;
     bitstuff_pending_eop = 1'b0;
@@ -360,15 +376,21 @@ end
           // Token or SOF: exactly 16 bits after the PID (11 field bits + 5 CRC5 bits)
           for (int i = 0; i < 16; i++) begin
             get_next_bit(raw_bit, eop);
+            if (eop) break;
             token_payload[i] = raw_bit;
           end
-          if (trans.pid == usb_transaction::PID_SOF) begin
-            trans.frame_num = token_payload[10:0];
+          if (bitstuff_error && cfg.allow_bitstuff_err && !trans.from_device) begin
+            `uvm_info(`gfn, "Expected bitstuffing error from host in token/SOF packet", UVM_LOW)
+            valid = 1'b0;
           end else begin
-            trans.addr = token_payload[6:0];
-            trans.endp = token_payload[10:7];
+            if (trans.pid == usb_transaction::PID_SOF) begin
+              trans.frame_num = token_payload[10:0];
+            end else begin
+              trans.addr = token_payload[6:0];
+              trans.endp = token_payload[10:7];
+            end
+            trans.crc5 = {<<{token_payload[15:11]}};
           end
-          trans.crc5 = {<<{token_payload[15:11]}};
         end
 
         usb_transaction::PID_DATA0,
@@ -385,7 +407,10 @@ end
               bit_cnt = 0;
             end
           end
-          if (bit_cnt != 0) begin
+          if (bitstuff_error && cfg.allow_bitstuff_err && !trans.from_device) begin
+            `uvm_info(`gfn, "Expected bitstuffing error from host in DATA packet", UVM_LOW)
+            valid = 1'b0;
+          end else if (bit_cnt != 0) begin
             `uvm_error(`gfn, $sformatf("DATA ended with %0d leftover bits (not a full byte)", bit_cnt))
             valid = 1'b0;
           end else if (bytes.size() < 2) begin

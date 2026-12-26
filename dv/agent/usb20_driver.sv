@@ -18,6 +18,7 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
   // NRZI and bit stuffing state
   protected line_state_e cur_line = LINE_J;
   protected int unsigned ones_cnt = 0;
+  protected bit          disable_bitstuffing = 1'b0;
 
   function new(string name = "usb20_driver", uvm_component parent = null);
     super.new(name, parent);
@@ -75,7 +76,7 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
     end
     drive_line(cur_line, 1);
 
-    if (ones_cnt == 6) begin
+    if (ones_cnt == 6 && !disable_bitstuffing) begin
       cur_line = (cur_line == LINE_J) ? LINE_K : LINE_J;
       drive_line(cur_line, 1);
       ones_cnt = 0;
@@ -133,6 +134,7 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
   endtask
 
   virtual protected task drive_packet(usb_transaction req);
+    disable_bitstuffing = req.disable_bitstuffing;
     send_sync();
 
     // PID followed by its complement (optionally corrupted via corrupt_pid_mask)
@@ -155,6 +157,7 @@ class usb20_driver extends dv_base_driver #(.ITEM_T(usb_transaction),.CFG_T (usb
     // Handshake (ACK/NAK/STALL): PID only
 
     send_eop();
+    disable_bitstuffing = 1'b0;
   endtask
 
   // Bus reset: SE0 for reset_us microseconds, then back to J
