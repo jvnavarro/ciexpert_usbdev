@@ -13,6 +13,7 @@
 `include "usbdev_max_length_out_transaction_vseq.sv"
 `include "usbdev_min_length_out_transaction_vseq.sv"
 `include "usbdev_in_rand_trans_vseq.sv"
+`include "usbdev_endpoint_access_vseq.sv"
 `include "usbdev_data_toggle_clear_vseq.sv"
 `include "usbdev_av_buffer_vseq.sv"
 `include "usbdev_phy_config_pinflip_vseq.sv"
