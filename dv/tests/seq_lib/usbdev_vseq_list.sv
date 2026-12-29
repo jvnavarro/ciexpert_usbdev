@@ -46,3 +46,4 @@
 `include "usbdev_link_out_err_vseq.sv"
 `include "usbdev_invalid_data1_data0_toggle_test_vseq.sv"
 `include "usbdev_out_stall_vseq.sv"
+`include "usbdev_out_trans_nak_vseq.sv"
