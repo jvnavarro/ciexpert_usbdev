@@ -48,3 +48,4 @@
 `include "usbdev_out_stall_vseq.sv"
 `include "usbdev_out_trans_nak_vseq.sv"
 `include "usbdev_nak_trans_vseq.sv"
+`include "usbdev_setup_trans_ignored_vseq.sv"

@@ -84,32 +84,4 @@ class usbdev_fifo_levels_vseq extends usbdev_fifo_rst_vseq;  // reuses check_lev
     // 6. The levels must have changed as predicted
     check_levels(exp_out, exp_setup, exp_rx);
   endtask
-
-  // Sends token + DATA and checks that the DUT does not answer
-  virtual task send_no_response(bit is_setup);
-    usb_transaction            usb_rsp;
-    uvm_sequence_item          rsp_base;
-    `uvm_do_on_with(req, p_sequencer.usb20_sequencer_h, {
-      kind == usb_transaction::USB_ITEM_NORMAL;
-      pid  == (is_setup ? usb_transaction::PID_SETUP : usb_transaction::PID_OUT);
-      addr == 7'h00;
-      endp == ep;
-    })
-
-    req = usb_transaction::type_id::create("req");
-    start_item(req, -1, p_sequencer.usb20_sequencer_h);
-    if (!req.randomize() with {
-          kind == usb_transaction::USB_ITEM_NORMAL;
-          pid  == usb_transaction::PID_DATA0;
-          is_setup -> data.size() == 8;
-        })
-      `uvm_fatal(get_type_name(), "randomization failed")
-    req.want_rsp = 1'b1;
-    finish_item(req);
-
-    get_response(rsp_base);
-    if (!$cast(usb_rsp, rsp_base))
-      `uvm_fatal(get_type_name(), "response is not a usb_transaction")
-    `DV_CHECK_EQ(usb_rsp.no_response, 1, "the DUT answered a packet that must get no response")
-  endtask
 endclass
