@@ -141,7 +141,6 @@ virtual task send_and_check_in();
   int unsigned num_byte;   // number of bytes (1..32)
   bit [31:0]   word;       // one SRAM word
   usb_transaction            usb_rsp;
-  uvm_sequence_item          rsp_base;
 
   // Generate the bytes and write them to in_buf
   num_byte = $urandom_range(1, 32);      // IN is limited to 32 bytes here
@@ -156,30 +155,10 @@ virtual task send_and_check_in();
     end
     mem_wr(.ptr(ral.buffer), .offset(in_buf*16 + i), .data(word));
   end
-  // Arm the IN endpoint (configin)
-  ral.configin[ep].buffer.set(in_buf);
-  ral.configin[ep].size.set(num_byte);
-  ral.configin[ep].rdy.set(1'b1);
-  csr_update(ral.configin[ep]);     // single write: buffer, size and rdy together
+  arm_in_endpoint(num_byte);
 
   // [HOST] IN token, waits for the DATA response
-  req = usb_transaction::type_id::create("req");
-  start_item(req, -1, p_sequencer.usb20_sequencer_h);
-  if (!req.randomize() with {
-        kind == usb_transaction::USB_ITEM_NORMAL;
-        pid  == usb_transaction::PID_IN;
-        addr == 7'h00;
-        endp == ep;
-      })
-    `uvm_fatal(get_type_name(), $sformatf(
-               "Phase 3: IN token randomization failed (ep=%0d): conflicting constraints",ep))
-  req.want_rsp = 1'b1;
-  finish_item(req);
-
-  get_response(rsp_base);           // no delay: the response is already queued
-  if (!$cast(usb_rsp, rsp_base))
-    `uvm_fatal(get_type_name(), $sformatf(
-               "Phase 3: IN response has type %s, expected usb_transaction",rsp_base.get_type_name()))
+  send_in_token(usb_rsp);
 
   // Immediate ACK (the DUT only waits ~17 bit times)
   `uvm_do_on_with(req, p_sequencer.usb20_sequencer_h, {
@@ -204,5 +183,36 @@ virtual task send_and_check_in();
   // in_sent: the DUT sets bit 'ep' when it receives the host ACK.
   // spinwait because the DUT takes a few cycles to update the CSR.
   csr_spinwait(.ptr(ral.in_sent[0]), .exp_data(1 << ep));     
+endtask
+
+// Arms the IN endpoint (configin): in_buf, 'size' bytes, rdy = 1
+virtual task arm_in_endpoint(int unsigned size);
+  ral.configin[ep].buffer.set(in_buf);
+  ral.configin[ep].size.set(size);
+  ral.configin[ep].rdy.set(1'b1);
+  csr_update(ral.configin[ep]);     // single write: buffer, size and rdy together
+endtask
+
+// Sends an IN token to endpoint 'ep' and returns the DUT response
+virtual task send_in_token(output usb_transaction usb_rsp);
+  uvm_sequence_item rsp_base;
+
+  req = usb_transaction::type_id::create("req");
+  start_item(req, -1, p_sequencer.usb20_sequencer_h);
+  if (!req.randomize() with {
+        kind == usb_transaction::USB_ITEM_NORMAL;
+        pid  == usb_transaction::PID_IN;
+        addr == 7'h00;
+        endp == ep;
+      })
+    `uvm_fatal(get_type_name(), $sformatf(
+               "IN token randomization failed (ep=%0d): conflicting constraints",ep))
+  req.want_rsp = 1'b1;
+  finish_item(req);
+
+  get_response(rsp_base);           // no delay: the response is already queued
+  if (!$cast(usb_rsp, rsp_base))
+    `uvm_fatal(get_type_name(), $sformatf(
+               "IN response has type %s, expected usb_transaction",rsp_base.get_type_name()))
 endtask
 endclass
